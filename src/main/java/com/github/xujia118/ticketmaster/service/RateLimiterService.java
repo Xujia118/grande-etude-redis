@@ -17,11 +17,10 @@ public class RateLimiterService {
     private final DefaultRedisScript<Long> script;
 
     public Mono<Boolean> isAllowed(String key, int capacity, double leakRate) {
-        String now = String.valueOf(System.currentTimeMillis());
         return redisTemplate.execute(
                         script,
                         Collections.singletonList(key),
-                        Arrays.asList(String.valueOf(capacity), String.valueOf(leakRate), now)
+                        Arrays.asList(String.valueOf(capacity), String.valueOf(leakRate))
                 ).next() // Get the first element from the Flux
                 .map(result -> result != null && result == 1);
     }

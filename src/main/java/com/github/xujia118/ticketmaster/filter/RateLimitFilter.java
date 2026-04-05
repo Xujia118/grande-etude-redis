@@ -1,4 +1,4 @@
-package com.github.xujia118.ticketmaster.interceptor;
+package com.github.xujia118.ticketmaster.filter;
 
 import com.github.xujia118.ticketmaster.config.RateLimitConstants;
 import com.github.xujia118.ticketmaster.model.User;
@@ -26,14 +26,11 @@ public class RateLimitFilter implements WebFilter {
 
         if (userName == null) return stop(exchange, HttpStatus.UNAUTHORIZED);
 
-        return userRepository.findAll()
-                .filter(u -> u.name().equalsIgnoreCase(userName))
-                .next()
+        return resolveUser(userName)
                 .flatMap(user -> {
                     // Determine limits based on the User's tier
                     UserTier tier = user.isPremium() ? UserTier.PREMIUM : UserTier.STANDARD;
                     String redisKey = RateLimitConstants.formatUserKey(user.id());
-
                     return rateLimiterService.isAllowed(redisKey, tier.getCapacity(), tier.getLeakRate());
                 })
                 .defaultIfEmpty(false) // Block if user not found in repo
@@ -42,6 +39,7 @@ public class RateLimitFilter implements WebFilter {
 
     private Mono<User> resolveUser(String name) {
         if (name == null) return Mono.empty();
+
         return userRepository.findAll()
                 .filter(u -> u.name().equalsIgnoreCase(name))
                 .next();

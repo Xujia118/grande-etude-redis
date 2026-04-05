@@ -7,6 +7,10 @@ local limit = tonumber(ARGV[1])
 local rate = tonumber(ARGV[2])
 local now = tonumber(ARGV[3])
 
+-- Get time from Redis: returns {seconds, microseconds}
+local redis_time = redis.call('TIME')
+local now = (tonumber(redis_time[1]) * 1000) + (math.floor(tonumber(redis_time[2]) / 1000))
+
 -- Get current bucket state
 local bucket = redis.call('HMGET', KEYS[1], 'level', 'last_ts')
 local level = tonumber(bucket[1]) or 0
